@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="bg-gradient-to-r from-orange-500 to-yellow-500 p-6">
+        <div class="text-center">
+            <i class="fas fa-user-plus text-white text-4xl mb-2"></i>
+            <h2 class="text-2xl font-bold text-white">Create Account</h2>
+            <p class="text-orange-100">Join Yango Pakistan today</p>
+        </div>
+    </div>
+    
+    <form method="POST" class="p-8">
+        <!-- Add CSRF token -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="mb-4">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-user mr-2"></i>Full Name
+            </label>
+            <input type="text" name="name" required 
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Enter your full name">
+        </div>
+        
+        <div class="mb-4">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-envelope mr-2"></i>Email Address
+            </label>
+            <input type="email" name="email" required 
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Enter your email">
+        </div>
+        
+        <div class="mb-4">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-phone mr-2"></i>Phone Number
+            </label>
+            <input type="tel" name="phone" required 
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="03XX XXXXXXX">
+        </div>
+        
+        <div class="mb-4">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-lock mr-2"></i>Password
+            </label>
+            <input type="password" name="password" required minlength="6"
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Create a password (min 6 characters)">
+        </div>
+        
+        <div class="mb-6">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-check-circle mr-2"></i>Confirm Password
+            </label>
+            <input type="password" name="confirm_password" required
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Confirm your password">
+        </div>
+        
+        <div class="mb-6">
+            <label class="flex items-center">
+                <input type="checkbox" name="terms" required class="mr-2">
+                <span class="text-sm text-gray-600">
+                    I agree to the <a href="#" class="text-orange-500 hover:underline">Terms of Service</a>
+                </span>
+            </label>
+        </div>
+        
+        <button type="submit" class="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition">
+            <i class="fas fa-user-plus mr-2"></i>Create Account
+        </button>
+        
+        <div class="mt-6 text-center">
+            <p class="text-gray-600">
+                Already have an account? 
+                <a href="{{ url_for('auth.login') }}" class="text-orange-500 font-semibold hover:underline">Sign In</a>
+            </p>
+        </div>
+    </form>
+</div>
+{% endblock %}

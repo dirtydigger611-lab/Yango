@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Driver Status Bar -->
+    <div class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-6 mb-8 text-white">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold">Welcome, {{ current_user.name }}!</h1>
+                <p class="text-blue-100">{{ driver.vehicle_model }} • {{ driver.license_plate }}</p>
+                <div class="mt-2 flex items-center gap-2">
+                    <i class="fas fa-star text-yellow-400"></i>
+                    <span>{{ driver.avg_rating }} ★ ({{ driver.total_ratings }} ratings)</span>
+                </div>
+            </div>
+            <div class="text-center">
+                <div class="text-3xl font-bold">{{ driver.rides|length }}</div>
+                <div class="text-sm">Total Rides</div>
+            </div>
+            <div>
+                <a href="{{ url_for('driver.toggle_availability') }}" 
+                   class="px-6 py-2 rounded-lg font-semibold transition
+                   {% if driver.is_available %}bg-green-500 hover:bg-green-600{% else %}bg-gray-500 hover:bg-gray-600{% endif %}">
+                    <i class="fas fa-circle"></i> {% if driver.is_available %}Online{% else %}Offline{% endif %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if active_ride %}
+    <!-- Active Ride Panel -->
+    <div class="bg-yellow-50 border-l-4 border-yellow-500 rounded-lg p-6 mb-8 animate-pulse">
+        <h2 class="font-bold text-xl mb-3"><i class="fas fa-spinner fa-spin"></i> Active Ride in Progress</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <div>
+                <p><strong>Pickup:</strong> {{ active_ride.pickup_address }}</p>
+                <p><strong>Dropoff:</strong> {{ active_ride.dropoff_address }}</p>
+                <p><strong>Fare:</strong> Rs. {{ "%.0f"|format(active_ride.fare) }}</p>
+            </div>
+            <div class="flex gap-3">
+                {% if active_ride.status == 'accepted' %}
+                <a href="{{ url_for('driver.start_ride', ride_id=active_ride.id) }}" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+                    <i class="fas fa-play"></i> Start Trip
+                </a>
+                {% elif active_ride.status == 'in_progress' %}
+                <a href="{{ url_for('driver.complete_ride', ride_id=active_ride.id) }}" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                    <i class="fas fa-stop"></i> Complete Trip
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Pending Ride Requests -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold mb-4">
+            <i class="fas fa-bell"></i> New Ride Requests 
+            {% if pending_rides %}<span class="bg-red-500 text-white px-2 py-1 rounded-full text-xs">{{ pending_rides|length }}</span>{% endif %}
+        </h2>
+        
+        {% if pending_rides %}
+            <div class="space-y-4">
+                {% for ride in pending_rides %}
+                <div class="border rounded-lg p-4 hover:shadow-md transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs">New Request</span>
+                                <span class="text-xs text-gray-500">{{ ride.created_at.strftime('%I:%M %p') }}</span>
+                            </div>
+                            <p><strong>From:</strong> {{ ride.pickup_address[:60] }}</p>
+                            <p><strong>To:</strong> {{ ride.dropoff_address[:60] }}</p>
+                            <p><strong>Vehicle:</strong> {{ ride.vehicle_type }}</p>
+                            <p class="text-orange-500 font-bold">Fare: Rs. {{ "%.0f"|format(ride.fare) }}</p>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('driver.accept_ride', ride_id=ride.id) }}" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                                <i class="fas fa-check"></i> Accept
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-check-circle text-5xl text-green-300 mb-3"></i>
+                <p class="text-gray-500">No pending ride requests</p>
+                {% if driver.is_available %}
+                <p class="text-sm text-gray-400">Waiting for nearby ride requests...</p>
+                {% else %}
+                <p class="text-sm text-orange-500">Go online to receive ride requests</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Live Location Update -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold mb-4"><i class="fas fa-map-marker-alt"></i> Live Location</h2>
+        <div id="driverMap" style="height: 300px; border-radius: 0.5rem;"></div>
+        <button onclick="updateLocation()" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+            <i class="fas fa-sync-alt"></i> Update Current Location
+        </button>
+    </div>
+
+    <!-- Ride History -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-bold mb-4"><i class="fas fa-history"></i> Recent Rides</h2>
+        {% if ride_history %}
+            <div class="space-y-3">
+                {% for ride in ride_history %}
+                <div class="border-b pb-3">
+                    <div class="flex justify-between">
+                        <div>
+                            <span class="text-sm text-gray-500">{{ ride.created_at.strftime('%d %b, %I:%M %p') }}</span>
+                            <p class="text-sm">{{ ride.pickup_address[:40] }} → {{ ride.dropoff_address[:40] }}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">Rs. {{ "%.0f"|format(ride.fare) }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-500 text-center py-4">No completed rides yet</p>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var map = L.map('driverMap').setView([{{ driver.current_lat or 31.5204 }}, {{ driver.current_lng or 74.3587 }}], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    var marker = L.marker([{{ driver.current_lat or 31.5204 }}, {{ driver.current_lng or 74.3587 }}]).addTo(map);
+    
+    function updateLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                var lat = pos.coords.latitude;
+                var lng = pos.coords.longitude;
+                marker.setLatLng([lat, lng]);
+                map.setView([lat, lng], 15);
+                
+                fetch('/driver/update_location', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lat: lat, lng: lng})
+                }).then(() => {
+                    // Also emit via socket for live tracking
+                    if (typeof io !== 'undefined') {
+                        socket.emit('driver_location', {driver_id: {{ driver.id }}, lat: lat, lng: lng});
+                    }
+                });
+            });
+        }
+    }
+    
+    // Update location every 10 seconds
+    setInterval(updateLocation, 10000);
+</script>
+{% endblock %}

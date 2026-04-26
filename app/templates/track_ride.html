@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">Tracking Your Ride</h1>
+    
+    <div class="grid md:grid-cols-3 gap-6">
+        <!-- Map Section -->
+        <div class="md:col-span-2">
+            <div id="trackMap" style="height: 500px; border-radius: 1rem;" class="shadow-lg"></div>
+        </div>
+        
+        <!-- Ride Info Panel -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div class="text-center mb-4">
+                <div class="text-4xl mb-2">
+                    {% if ride.status == 'requested' %}
+                        <i class="fas fa-clock text-yellow-500 animate-pulse"></i>
+                    {% elif ride.status == 'accepted' %}
+                        <i class="fas fa-car text-blue-500 animate-bounce"></i>
+                    {% elif ride.status == 'in_progress' %}
+                        <i class="fas fa-road text-green-500"></i>
+                    {% elif ride.status == 'completed' %}
+                        <i class="fas fa-check-circle text-green-500"></i>
+                    {% endif %}
+                </div>
+                <div class="text-xl font-bold">
+                    {% if ride.status == 'requested' %}
+                        Looking for a driver...
+                    {% elif ride.status == 'accepted' %}
+                        Driver Assigned!
+                    {% elif ride.status == 'in_progress' %}
+                        On the way to destination
+                    {% elif ride.status == 'completed' %}
+                        Trip Completed
+                    {% endif %}
+                </div>
+                <div class="text-sm text-gray-500 mt-1">{{ ride.status|upper }}</div>
+            </div>
+            
+            <div id="driverInfo" class="border-t pt-4">
+                {% if ride.driver %}
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-circle text-2xl text-gray-500"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold">{{ ride.driver.user.name }}</div>
+                        <div class="text-sm text-gray-500">{{ ride.driver.vehicle_model }} • {{ ride.driver.license_plate }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="space-y-3 mb-4">
+                    <div class="flex gap-3">
+                        <i class="fas fa-circle text-green-500 text-xs mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Pickup</div>
+                            <div class="text-sm text-gray-600">{{ ride.pickup_address }}</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <i class="fas fa-flag-checkered text-red-500 text-xs mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Dropoff</div>
+                            <div class="text-sm text-gray-600">{{ ride.dropoff_address }}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border-t pt-4">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Fare:</span>
+                        <span class="font-bold text-orange-500 text-xl">Rs. {{ "%.0f"|format(ride.fare) }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            {% if ride.status == 'requested' %}
+            <a href="{{ url_for('user.cancel_ride', ride_id=ride.id) }}" 
+               class="mt-4 block text-center bg-red-500 text-white py-2 rounded-lg hover:bg-red-600">
+                Cancel Ride
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script>
+    // Initialize map
+    var map = L.map('trackMap').setView([{{ ride.pickup_lat }}, {{ ride.pickup_lng }}], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    
+    // Add markers
+    var pickupIcon = L.divIcon({html: '<i class="fas fa-circle text-green-500 text-2xl"></i>', iconSize: [24, 24]});
+    var dropoffIcon = L.divIcon({html: '<i class="fas fa-flag-checkered text-red-500 text-2xl"></i>', iconSize: [24, 24]});
+    var driverIcon = L.divIcon({html: '<i class="fas fa-car text-blue-500 text-2xl animate-bounce"></i>', iconSize: [24, 24]});
+    
+    L.marker([{{ ride.pickup_lat }}, {{ ride.pickup_lng }}], {icon: pickupIcon}).addTo(map).bindPopup('Pickup Location');
+    L.marker([{{ ride.dropoff_lat }}, {{ ride.dropoff_lng }}], {icon: dropoffIcon}).addTo(map).bindPopup('Dropoff Location');
+    
+    var driverMarker = null;
+    
+    // WebSocket connection
+    var socket = io();
+    var rideId = {{ ride.id }};
+    
+    socket.emit('join_ride_tracking', {ride_id: rideId});
+    
+    socket.on('driver_moved', function(data) {
+        if (driverMarker) map.removeLayer(driverMarker);
+        driverMarker = L.marker([data.lat, data.lng], {icon: driverIcon}).addTo(map);
+        map.setView([data.lat, data.lng], 14);
+    });
+    
+    // Poll for ride status updates
+    function checkRideStatus() {
+        fetch('/api/ride/{{ ride.id }}/track')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status !== '{{ ride.status }}') {
+                    location.reload();
+                }
+                if (data.driver_lat && !driverMarker) {
+                    driverMarker = L.marker([data.driver_lat, data.driver_lng], {icon: driverIcon}).addTo(map);
+                    document.getElementById('driverInfo').innerHTML = `
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user-circle text-2xl text-gray-500"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold">${data.driver_name}</div>
+                                <div class="text-sm text-gray-500">${data.driver_vehicle} • ${data.driver_plate}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+    }
+    
+    setInterval(checkRideStatus, 3000);
+</script>
+{% endblock %}

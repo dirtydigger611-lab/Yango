@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold">Driver Details</h1>
+        <a href="{{ url_for('admin.drivers') }}" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+            <i class="fas fa-arrow-left"></i> Back to Drivers
+        </a>
+    </div>
+    
+    <div class="grid md:grid-cols-3 gap-6">
+        <!-- Driver Info Card -->
+        <div class="md:col-span-1">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="text-center">
+                    <div class="w-32 h-32 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-circle text-white text-6xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">{{ driver.user.name }}</h2>
+                    <p class="text-gray-500 mb-2">{{ driver.user.email }}</p>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold
+                        {% if driver.is_available %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                        {% if driver.is_available %}Online{% else %}Offline{% endif %}
+                    </span>
+                </div>
+                
+                <div class="border-t mt-4 pt-4 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-car text-gray-400 w-5"></i>
+                        <span>{{ driver.vehicle_model }} ({{ driver.vehicle_type }})</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-id-card text-gray-400 w-5"></i>
+                        <span>{{ driver.license_plate }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-city text-gray-400 w-5"></i>
+                        <span>{{ driver.city }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-phone text-gray-400 w-5"></i>
+                        <span>{{ driver.user.phone }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Rating Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+                <h3 class="font-bold mb-3">Rating</h3>
+                <div class="text-center">
+                    <div class="text-3xl font-bold text-yellow-500">{{ "%.1f"|format(driver.avg_rating) }} ★</div>
+                    <p class="text-sm text-gray-500">Based on {{ driver.total_ratings }} ratings</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stats and Rides -->
+        <div class="md:col-span-2">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-green-50 rounded-lg p-4">
+                    <div class="text-2xl font-bold text-green-600">{{ rides|length }}</div>
+                    <div class="text-sm text-gray-600">Total Rides</div>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <div class="text-2xl font-bold text-blue-600">Rs. {{ "%.0f"|format(rides|sum(attribute='fare')) }}</div>
+                    <div class="text-sm text-gray-600">Total Earnings</div>
+                </div>
+            </div>
+            
+            <!-- Ride History -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold mb-4">Ride History</h3>
+                {% if rides %}
+                    <div class="space-y-3 max-h-96 overflow-y-auto">
+                        {% for ride in rides %}
+                        <div class="border rounded-lg p-4 hover:shadow-md transition">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="px-2 py-1 rounded-full text-xs font-semibold
+                                        {% if ride.status == 'completed' %}bg-green-100 text-green-700
+                                        {% elif ride.status == 'cancelled' %}bg-red-100 text-red-700
+                                        {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                        {{ ride.status|upper }}
+                                    </span>
+                                    <span class="text-xs text-gray-500 ml-2">{{ ride.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                                    <div class="mt-2 text-sm">
+                                        <div><i class="fas fa-user-circle text-gray-400 mr-2"></i>{{ ride.user.name }}</div>
+                                        <div class="mt-1"><i class="fas fa-circle text-green-500 text-xs mr-2"></i>{{ ride.pickup_address[:50] }}</div>
+                                        <div class="ml-4"><i class="fas fa-flag-checkered text-red-500 text-xs mr-2"></i>{{ ride.dropoff_address[:50] }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-orange-500">Rs. {{ "%.0f"|format(ride.fare) }}</div>
+                                    <div class="text-xs text-gray-500">{{ ride.vehicle_type }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 text-center py-4">No rides yet</p>
+                {% endif %}
+            </div>
+            
+            <!-- Ratings -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+                <h3 class="text-xl font-bold mb-4">Customer Reviews</h3>
+                {% if ratings %}
+                    <div class="space-y-3 max-h-64 overflow-y-auto">
+                        {% for rating in ratings %}
+                        <div class="border-b pb-3">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="flex items-center gap-1 mb-1">
+                                        {% for i in range(rating.score) %}
+                                        <i class="fas fa-star text-yellow-400 text-sm"></i>
+                                        {% endfor %}
+                                        {% for i in range(5 - rating.score) %}
+                                        <i class="far fa-star text-yellow-400 text-sm"></i>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="text-sm text-gray-600">{{ rating.comment or 'No comment provided' }}</p>
+                                    <p class="text-xs text-gray-400 mt-1">{{ rating.user.name }} - {{ rating.created_at.strftime('%d %b %Y') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 text-center py-4">No ratings yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

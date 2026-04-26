@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">My Ratings & Reviews</h1>
+    
+    <!-- Rating Summary -->
+    <div class="grid md:grid-cols-2 gap-6 mb-8">
+        <!-- Average Rating Card -->
+        <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl shadow-lg p-6 text-white text-center">
+            <div class="text-6xl font-bold mb-2">{{ "%.1f"|format(driver.avg_rating) }}</div>
+            <div class="flex justify-center gap-1 mb-2">
+                {% for i in range(driver.avg_rating|int) %}
+                <i class="fas fa-star text-2xl"></i>
+                {% endfor %}
+                {% if driver.avg_rating % 1 >= 0.5 %}
+                <i class="fas fa-star-half-alt text-2xl"></i>
+                {% endif %}
+            </div>
+            <div class="text-sm">Based on {{ driver.total_ratings }} ratings</div>
+        </div>
+        
+        <!-- Rating Distribution -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="font-bold mb-3">Rating Distribution</h3>
+            <div class="space-y-2">
+                {% for score in [5,4,3,2,1] %}
+                <div class="flex items-center gap-3">
+                    <div class="w-12">{{ score }} ★</div>
+                    <div class="flex-1 bg-gray-200 rounded-full h-4 overflow-hidden">
+                        <div class="bg-yellow-400 h-4 rounded-full" 
+                             style="width: {% if driver.total_ratings > 0 %}{{ (distribution[score] / driver.total_ratings * 100) }}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                    <div class="w-12 text-right">{{ distribution[score] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reviews List -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-bold mb-4">Customer Reviews</h2>
+        
+        {% if ratings %}
+            <div class="space-y-4">
+                {% for rating in ratings %}
+                <div class="border-b pb-4 last:border-0">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user-circle text-gray-500 text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">{{ rating.user.name }}</div>
+                                <div class="text-xs text-gray-500">{{ rating.created_at.strftime('%d %B %Y') }}</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1">
+                            {% for i in range(rating.score) %}
+                            <i class="fas fa-star text-yellow-400"></i>
+                            {% endfor %}
+                            {% for i in range(5 - rating.score) %}
+                            <i class="far fa-star text-yellow-400"></i>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if rating.comment %}
+                    <p class="text-gray-700 mt-2 ml-12">{{ rating.comment }}</p>
+                    {% else %}
+                    <p class="text-gray-400 italic mt-2 ml-12">No comment provided</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-star text-5xl text-gray-300 mb-3"></i>
+                <p class="text-gray-500">No ratings yet</p>
+                <p class="text-sm text-gray-400">Complete more rides to get customer feedback</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Tips for Better Ratings -->
+    <div class="bg-blue-50 rounded-xl p-6 mt-6 border border-blue-200">
+        <h3 class="font-bold text-blue-800 mb-3 flex items-center gap-2">
+            <i class="fas fa-lightbulb"></i> Tips for Better Ratings
+        </h3>
+        <div class="grid md:grid-cols-2 gap-3 text-sm text-blue-700">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Keep your car clean and well-maintained
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Be polite and professional with passengers
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Follow traffic rules and drive safely
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Use GPS to find the best routes
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Be punctual for pickups
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i>
+                Offer water or phone charging if possible
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Smooth transitions */
+    .transition {
+        transition: all 0.3s ease;
+    }
+    
+    /* Hover effects */
+    .bg-white:hover {
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

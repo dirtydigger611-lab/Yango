@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">Ride History</h1>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+        <div class="flex flex-wrap gap-4">
+            <select id="statusFilter" class="border rounded-lg px-4 py-2">
+                <option value="all">All Rides</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="accepted">Accepted</option>
+            </select>
+            <input type="date" id="dateFilter" class="border rounded-lg px-4 py-2">
+            <button onclick="filterRides()" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                <i class="fas fa-search"></i> Filter
+            </button>
+            <button onclick="resetFilter()" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600">
+                <i class="fas fa-redo"></i> Reset
+            </button>
+        </div>
+    </div>
+    
+    <!-- Rides List -->
+    <div class="space-y-4" id="ridesList">
+        {% if rides %}
+            {% for ride in rides %}
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition ride-item" 
+                 data-status="{{ ride.status }}" 
+                 data-date="{{ ride.created_at.strftime('%Y-%m-%d') }}">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold
+                                {% if ride.status == 'completed' %}bg-green-100 text-green-700
+                                {% elif ride.status == 'cancelled' %}bg-red-100 text-red-700
+                                {% elif ride.status == 'accepted' %}bg-yellow-100 text-yellow-700
+                                {% else %}bg-gray-100 text-gray-700{% endif %}">
+                                {{ ride.status|upper }}
+                            </span>
+                            <span class="text-sm text-gray-500 ml-2">
+                                <i class="far fa-calendar-alt"></i> {{ ride.created_at.strftime('%d %B %Y, %I:%M %p') }}
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-green-600">Rs. {{ "%.0f"|format(ride.fare) }}</div>
+                            <div class="text-sm text-gray-500">{{ ride.vehicle_type }}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3 mb-4">
+                        <div class="flex items-start gap-3">
+                            <div class="flex flex-col items-center">
+                                <i class="fas fa-circle text-green-500 text-xs"></i>
+                                <div class="w-0.5 h-8 bg-gray-300"></div>
+                                <i class="fas fa-flag-checkered text-red-500 text-xs"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="font-semibold text-sm text-gray-600">Ride Details</div>
+                                <div class="text-gray-800">{{ ride.pickup_address[:80] }}</div>
+                                <div class="text-gray-800 mt-1">→ {{ ride.dropoff_address[:80] }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-4 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user-circle text-gray-500 text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">{{ ride.user.name }}</div>
+                                <div class="text-sm text-gray-500">{{ ride.user.phone }}</div>
+                            </div>
+                        </div>
+                        {% if ride.status == 'completed' and ride.rating %}
+                        <div class="flex items-center gap-1">
+                            {% for i in range(ride.rating.score) %}
+                            <i class="fas fa-star text-yellow-400"></i>
+                            {% endfor %}
+                            {% for i in range(5 - ride.rating.score) %}
+                            <i class="far fa-star text-yellow-400"></i>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="bg-white rounded-xl shadow-lg p-12 text-center">
+                <i class="fas fa-history text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">No Rides Yet</h3>
+                <p class="text-gray-500">You haven't completed any rides yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function filterRides() {
+        const status = document.getElementById('statusFilter').value;
+        const date = document.getElementById('dateFilter').value;
+        
+        const rides = document.querySelectorAll('.ride-item');
+        
+        rides.forEach(ride => {
+            let show = true;
+            
+            if (status !== 'all' && ride.dataset.status !== status) {
+                show = false;
+            }
+            
+            if (date && ride.dataset.date !== date) {
+                show = false;
+            }
+            
+            ride.style.display = show ? 'block' : 'none';
+        });
+    }
+    
+    function resetFilter() {
+        document.getElementById('statusFilter').value = 'all';
+        document.getElementById('dateFilter').value = '';
+        filterRides();
+    }
+</script>
+{% endblock %}

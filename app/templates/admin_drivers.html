@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">Manage Drivers</h1>
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-100">
+                <tr><th class="p-3 text-left">Name</th><th class="p-3 text-left">Vehicle</th><th class="p-3 text-left">Plate</th><th class="p-3 text-left">City</th><th class="p-3 text-left">Status</th><th class="p-3 text-left">Action</th></tr>
+            </thead>
+            <tbody>
+                {% for driver in drivers %}
+                <tr class="border-b">
+                    <td class="p-3">{{ driver.user.name }}</td>
+                    <td class="p-3">{{ driver.vehicle_model }}</td>
+                    <td class="p-3">{{ driver.license_plate }}</td>
+                    <td class="p-3">{{ driver.city }}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-1 rounded-full text-xs {% if driver.is_available %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                            {% if driver.is_available %}Online{% else %}Offline{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-3">
+                        <a href="{{ url_for('admin.toggle_driver', driver_id=driver.id) }}" class="text-blue-500 hover:text-blue-700">
+                            {% if driver.is_available %}Go Offline{% else %}Go Online{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="inline-block mt-4 bg-gray-500 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</div>
+{% endblock %}

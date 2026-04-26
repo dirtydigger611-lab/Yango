@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="bg-gradient-to-r from-orange-500 to-yellow-500 p-6">
+        <div class="text-center">
+            <i class="fas fa-car text-white text-4xl mb-2"></i>
+            <h2 class="text-2xl font-bold text-white">Welcome Back!</h2>
+            <p class="text-orange-100">Sign in to continue your journey</p>
+        </div>
+    </div>
+    
+    <form method="POST" class="p-8">
+        <!-- Add CSRF token -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="mb-6">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-envelope mr-2"></i>Email Address
+            </label>
+            <input type="email" name="email" required 
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Enter your email">
+        </div>
+        
+        <div class="mb-6">
+            <label class="block text-gray-700 mb-2 font-semibold">
+                <i class="fas fa-lock mr-2"></i>Password
+            </label>
+            <input type="password" name="password" required 
+                   class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   placeholder="Enter your password">
+        </div>
+        
+        <div class="mb-4 flex justify-between items-center">
+            <label class="flex items-center">
+                <input type="checkbox" name="remember" class="mr-2">
+                <span class="text-sm text-gray-600">Remember me</span>
+            </label>
+            <a href="#" class="text-sm text-orange-500 hover:underline">Forgot Password?</a>
+        </div>
+        
+        <button type="submit" class="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition transform hover:scale-105">
+            <i class="fas fa-sign-in-alt mr-2"></i>Login
+        </button>
+        
+        <div class="mt-6 text-center">
+            <p class="text-gray-600">
+                Don't have an account? 
+                <a href="{{ url_for('auth.register') }}" class="text-orange-500 font-semibold hover:underline">Sign Up</a>
+            </p>
+            <hr class="my-6">
+            <p class="text-sm text-gray-500">
+                Want to drive with us? 
+                <a href="{{ url_for('driver.register_driver') }}" class="text-orange-500 font-semibold hover:underline">Register as Driver</a>
+            </p>
+        </div>
+    </form>
+
+    <!-- Demo Credentials -->
+    <div class="bg-gray-50 p-4 border-t">
+        <p class="text-sm text-gray-600 text-center mb-2">Demo Credentials:</p>
+        <div class="text-xs text-gray-500 text-center space-y-1">
+            <p><strong>User:</strong> Register a new account</p>
+            <p><strong>Driver:</strong> ali@yango.pk / driver123</p>
+            <p><strong>Admin:</strong> admin@yango.pk / admin123</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

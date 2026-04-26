@@ -1,0 +1,27 @@
+yango_clone/
+├── app/
+│   ├── __init__.py
+│   ├── models.py
+│   ├── blueprints/
+│   │   ├── auth.py
+│   │   ├── user.py
+│   │   ├── driver.py
+│   │   └── api.py
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── index.html
+│   │   ├── login.html
+│   │   ├── register.html
+│   │   ├── user_dashboard.html
+│   │   ├── request_ride.html
+│   │   ├── ride_history.html
+│   │   ├── driver_login.html
+│   │   ├── driver_register.html
+│   │   └── driver_dashboard.html
+│   └── static/
+│       ├── style.css
+│       └── script.js
+├── instance/
+│   └── yango.db (auto-created)
+├── requirements.txt
+└── run.py

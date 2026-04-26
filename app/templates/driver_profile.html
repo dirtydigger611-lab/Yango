@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">Driver Profile</h1>
+    
+    <div class="grid md:grid-cols-3 gap-6">
+        <!-- Profile Sidebar -->
+        <div class="md:col-span-1">
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="w-32 h-32 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-user-circle text-white text-6xl"></i>
+                </div>
+                <h2 class="text-xl font-bold">{{ driver.user.name }}</h2>
+                <p class="text-gray-500 mb-2">{{ driver.vehicle_model }}</p>
+                <div class="flex justify-center gap-1 mb-4">
+                    {% for i in range(driver.avg_rating|int) %}
+                    <i class="fas fa-star text-yellow-400"></i>
+                    {% endfor %}
+                    {% if driver.avg_rating % 1 >= 0.5 %}
+                    <i class="fas fa-star-half-alt text-yellow-400"></i>
+                    {% endif %}
+                    <span class="text-gray-600 ml-2">({{ driver.total_ratings }} ratings)</span>
+                </div>
+                <div class="space-y-2 text-left">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-car text-gray-400 w-5"></i>
+                        <span>{{ driver.vehicle_type }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-id-card text-gray-400 w-5"></i>
+                        <span>{{ driver.license_plate }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-city text-gray-400 w-5"></i>
+                        <span>{{ driver.city }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-envelope text-gray-400 w-5"></i>
+                        <span>{{ driver.user.email }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-phone text-gray-400 w-5"></i>
+                        <span>{{ driver.user.phone }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+                <h3 class="font-bold mb-3">Statistics</h3>
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Total Rides:</span>
+                        <span class="font-bold">{{ driver.rides|length }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Rating:</span>
+                        <span class="font-bold text-yellow-600">{{ driver.avg_rating }} ★</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Status:</span>
+                        <span class="font-bold {% if driver.is_available %}text-green-600{% else %}text-red-600{% endif %}">
+                            {% if driver.is_available %}Online{% else %}Offline{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Edit Profile Form -->
+        <div class="md:col-span-2">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold mb-4">Edit Profile</h3>
+                <form method="POST" action="{{ url_for('driver.update_profile') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2">Full Name</label>
+                            <input type="text" name="name" value="{{ driver.user.name }}" 
+                                   class="w-full border rounded-lg p-2 bg-gray-100" readonly disabled>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Email</label>
+                            <input type="email" value="{{ driver.user.email }}" 
+                                   class="w-full border rounded-lg p-2 bg-gray-100" readonly disabled>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2">Phone Number</label>
+                            <input type="tel" name="phone" value="{{ driver.user.phone }}" 
+                                   class="w-full border rounded-lg p-2 bg-gray-100" readonly disabled>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Vehicle Model</label>
+                            <input type="text" name="vehicle_model" value="{{ driver.vehicle_model }}" 
+                                   class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2">License Plate</label>
+                            <input type="text" name="license_plate" value="{{ driver.license_plate }}" 
+                                   class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">City</label>
+                            <select name="city" class="w-full border rounded-lg p-2">
+                                <option value="Lahore" {% if driver.city == 'Lahore' %}selected{% endif %}>Lahore</option>
+                                <option value="Islamabad" {% if driver.city == 'Islamabad' %}selected{% endif %}>Islamabad</option>
+                                <option value="Karachi" {% if driver.city == 'Karachi' %}selected{% endif %}>Karachi</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-2">Vehicle Type</label>
+                        <select name="vehicle_type" class="w-full border rounded-lg p-2">
+                            <option value="Rickshaw" {% if driver.vehicle_type == 'Rickshaw' %}selected{% endif %}>Rickshaw</option>
+                            <option value="Economy" {% if driver.vehicle_type == 'Economy' %}selected{% endif %}>Economy</option>
+                            <option value="Go" {% if driver.vehicle_type == 'Go' %}selected{% endif %}>Go</option>
+                            <option value="Mini" {% if driver.vehicle_type == 'Mini' %}selected{% endif %}>Mini</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button type="submit" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                            <i class="fas fa-save"></i> Update Profile
+                        </button>
+                        <a href="{{ url_for('driver.dashboard') }}" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

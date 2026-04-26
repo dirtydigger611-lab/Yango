@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold">Ride Details #{{ ride.id }}</h1>
+        <a href="{{ url_for('admin.rides') }}" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+            <i class="fas fa-arrow-left"></i> Back to Rides
+        </a>
+    </div>
+    
+    <div class="grid md:grid-cols-2 gap-6">
+        <!-- Ride Info -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-xl font-bold mb-4">Ride Information</h3>
+            
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Status:</span>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold
+                        {% if ride.status == 'completed' %}bg-green-100 text-green-700
+                        {% elif ride.status == 'cancelled' %}bg-red-100 text-red-700
+                        {% elif ride.status == 'in_progress' %}bg-blue-100 text-blue-700
+                        {% elif ride.status == 'accepted' %}bg-yellow-100 text-yellow-700
+                        {% else %}bg-gray-100 text-gray-700{% endif %}">
+                        {{ ride.status|upper }}
+                    </span>
+                </div>
+                
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Vehicle Type:</span>
+                    <span class="font-semibold">{{ ride.vehicle_type }}</span>
+                </div>
+                
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Fare:</span>
+                    <span class="font-bold text-orange-500">Rs. {{ "%.0f"|format(ride.fare) }}</span>
+                </div>
+                
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Payment Method:</span>
+                    <span>{{ ride.payment_method|capitalize }}</span>
+                </div>
+                
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Created:</span>
+                    <span>{{ ride.created_at.strftime('%d %B %Y, %I:%M %p') }}</span>
+                </div>
+                
+                {% if ride.completed_at %}
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Completed:</span>
+                    <span>{{ ride.completed_at.strftime('%d %B %Y, %I:%M %p') }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- User & Driver Info -->
+        <div class="space-y-6">
+            <!-- User Info -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold mb-3">Passenger</h3>
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-circle text-gray-500 text-2xl"></i>
+                    </div>
+                    <div>
+                        <div class="font-semibold">{{ ride.user.name }}</div>
+                        <div class="text-sm text-gray-500">{{ ride.user.email }}</div>
+                        <div class="text-sm text-gray-500">{{ ride.user.phone }}</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.view_user', user_id=ride.user.id) }}" class="text-blue-500 text-sm hover:underline mt-2 inline-block">
+                    View Passenger Details →
+                </a>
+            </div>
+            
+            <!-- Driver Info -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold mb-3">Driver</h3>
+                {% if ride.driver %}
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-circle text-gray-500 text-2xl"></i>
+                    </div>
+                    <div>
+                        <div class="font-semibold">{{ ride.driver.user.name }}</div>
+                        <div class="text-sm text-gray-500">{{ ride.driver.vehicle_model }} • {{ ride.driver.license_plate }}</div>
+                        <div class="text-sm text-gray-500">{{ ride.driver.user.phone }}</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.view_driver', driver_id=ride.driver.id) }}" class="text-blue-500 text-sm hover:underline mt-2 inline-block">
+                    View Driver Details →
+                </a>
+                {% else %}
+                <p class="text-gray-500">No driver assigned</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Route Details -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+        <h3 class="text-xl font-bold mb-4">Route Details</h3>
+        <div class="space-y-3">
+            <div class="flex gap-3">
+                <div class="flex flex-col items-center">
+                    <i class="fas fa-circle text-green-500 text-sm"></i>
+                    <div class="w-0.5 h-12 bg-gray-300"></div>
+                    <i class="fas fa-flag-checkered text-red-500 text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-semibold">Pickup Location</div>
+                    <div class="text-gray-600">{{ ride.pickup_address }}</div>
+                    <div class="text-xs text-gray-400">Lat: {{ ride.pickup_lat }}, Lng: {{ ride.pickup_lng }}</div>
+                    
+                    <div class="font-semibold mt-3">Dropoff Location</div>
+                    <div class="text-gray-600">{{ ride.dropoff_address }}</div>
+                    <div class="text-xs text-gray-400">Lat: {{ ride.dropoff_lat }}, Lng: {{ ride.dropoff_lng }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Rating -->
+    {% if rating %}
+    <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+        <h3 class="text-xl font-bold mb-3">Rating & Review</h3>
+        <div class="flex items-center gap-2 mb-2">
+            {% for i in range(rating.score) %}
+            <i class="fas fa-star text-yellow-400 text-xl"></i>
+            {% endfor %}
+            {% for i in range(5 - rating.score) %}
+            <i class="far fa-star text-yellow-400 text-xl"></i>
+            {% endfor %}
+        </div>
+        {% if rating.comment %}
+        <p class="text-gray-700 italic">"{{ rating.comment }}"</p>
+        {% endif %}
+        <p class="text-xs text-gray-400 mt-2">Rated by {{ rating.user.name }} on {{ rating.created_at.strftime('%d %B %Y') }}</p>
+    </div>
+    {% endif %}
+    
+    <!-- Admin Actions -->
+    <div class="mt-6 flex gap-3">
+        {% if ride.status not in ['completed', 'cancelled'] %}
+        <a href="{{ url_for('admin.cancel_ride', ride_id=ride.id) }}" 
+           class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600"
+           onclick="return confirm('Cancel this ride?')">
+            <i class="fas fa-times"></i> Cancel Ride
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

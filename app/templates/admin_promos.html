@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold">Promo Codes</h1>
+        <a href="{{ url_for('admin.add_promo') }}" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+            <i class="fas fa-plus"></i> Add Promo
+        </a>
+    </div>
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-100">
+                <tr><th class="p-3 text-left">Code</th><th class="p-3 text-left">Discount</th><th class="p-3 text-left">Min Fare</th><th class="p-3 text-left">Uses</th><th class="p-3 text-left">Expires</th><th class="p-3 text-left">Status</th></tr>
+            </thead>
+            <tbody>
+                {% for promo in promos %}
+                <tr class="border-b">
+                    <td class="p-3 font-bold">{{ promo.code }}</td>
+                    <td class="p-3">{{ promo.discount_value }}{{ '%' if promo.discount_type == 'percentage' else ' Rs.' }}</td>
+                    <td class="p-3">Rs. {{ "%.0f"|format(promo.min_fare) }}</td>
+                    <td class="p-3">{{ promo.used_count }}/{{ promo.usage_limit }}</td>
+                    <td class="p-3">{{ promo.expires_at.strftime('%Y-%m-%d') if promo.expires_at else 'Never' }}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-1 rounded-full text-xs {% if promo.is_active %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                            {{ 'Active' if promo.is_active else 'Inactive' }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="inline-block mt-4 bg-gray-500 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</div>
+{% endblock %}

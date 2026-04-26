@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Yango Pakistan - Safe & Affordable Rides</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Socket.IO Client -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #F97316;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #EA580C;
+        }
+        
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+        
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #F97316;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Smooth transitions */
+        .transition-smooth {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        /* Glass morphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+        }
+        
+        /* Gradient backgrounds */
+        .bg-yango { background: linear-gradient(135deg, #FF6B35, #F7931E); }
+        .btn-yango { background: #FF6B35; transition: all 0.3s; }
+        .btn-yango:hover { background: #E55A2B; transform: scale(1.02); }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-md sticky top-0 z-50 transition-smooth">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <a href="/" class="flex items-center space-x-2">
+                    <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-car text-white text-xl"></i>
+                    </div>
+                    <span class="text-2xl font-bold">
+                        <span class="text-orange-500">Yango</span>
+                        <span class="text-gray-700">Pakistan</span>
+                    </span>
+                </a>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-6">
+                    {% if current_user.is_authenticated %}
+                        <div class="flex items-center space-x-4">
+                            <!-- Role-based quick links -->
+                            {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('admin.dashboard') }}" class="text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-chart-line"></i> Dashboard
+                                </a>
+                            {% elif current_user.role == 'driver' %}
+                                <a href="{{ url_for('driver.dashboard') }}" class="text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                                </a>
+                                <a href="{{ url_for('driver.earnings') }}" class="text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-rupee-sign"></i> Earnings
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('user.dashboard') }}" class="text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-home"></i> Home
+                                </a>
+                                <a href="{{ url_for('user.ride_history') }}" class="text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-history"></i> Rides
+                                </a>
+                            {% endif %}
+                            
+                            <!-- User Dropdown -->
+                            <div class="relative group">
+                                <button class="flex items-center space-x-2 text-gray-700 hover:text-orange-500">
+                                    <i class="fas fa-user-circle text-2xl"></i>
+                                    <span>{{ current_user.name.split()[0] }}</span>
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </button>
+                                <div class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl hidden group-hover:block transition-smooth z-50">
+                                    {% if current_user.role == 'user' %}
+                                        <a href="{{ url_for('user.profile') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-user mr-2"></i> My Profile
+                                        </a>
+                                        <a href="{{ url_for('user.wallet') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-wallet mr-2"></i> Wallet
+                                        </a>
+                                        <a href="{{ url_for('user.scheduled_rides') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-calendar-alt mr-2"></i> Scheduled Rides
+                                        </a>
+                                    {% elif current_user.role == 'driver' %}
+                                        <a href="{{ url_for('driver.profile') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-user mr-2"></i> My Profile
+                                        </a>
+                                        <a href="{{ url_for('driver.ratings') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-star mr-2"></i> My Ratings
+                                        </a>
+                                        <a href="{{ url_for('driver.ride_history') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-history mr-2"></i> Ride History
+                                        </a>
+                                    {% elif current_user.role == 'admin' %}
+                                        <a href="{{ url_for('admin.users') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-users mr-2"></i> Manage Users
+                                        </a>
+                                        <a href="{{ url_for('admin.drivers') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-truck mr-2"></i> Manage Drivers
+                                        </a>
+                                        <a href="{{ url_for('admin.promo_codes') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-ticket-alt mr-2"></i> Promo Codes
+                                        </a>
+                                        <a href="{{ url_for('admin.statistics') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                            <i class="fas fa-chart-bar mr-2"></i> Statistics
+                                        </a>
+                                    {% endif %}
+                                    <hr class="my-1">
+                                    <a href="{{ url_for('auth.change_password') }}" class="block px-4 py-2 text-gray-700 hover:bg-orange-50 hover:text-orange-500">
+                                        <i class="fas fa-key mr-2"></i> Change Password
+                                    </a>
+                                    <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-red-600 hover:bg-red-50">
+                                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="text-gray-700 hover:text-orange-500 transition">Login</a>
+                        <a href="{{ url_for('auth.register') }}" class="bg-orange-500 text-white px-5 py-2 rounded-full hover:bg-orange-600 transition transform hover:scale-105">
+                            Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <button id="mobileMenuBtn" class="md:hidden text-gray-700 focus:outline-none">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu (Slide-in) -->
+            <div id="mobileMenu" class="fixed inset-0 bg-white z-50 transform translate-x-full transition-transform duration-300 md:hidden">
+                <div class="flex justify-between items-center p-4 border-b">
+                    <span class="text-xl font-bold text-orange-500">Menu</span>
+                    <button id="closeMobileMenu" class="text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div class="p-4">
+                    {% if current_user.is_authenticated %}
+                        <div class="mb-4 pb-4 border-b">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-user-circle text-4xl text-orange-500"></i>
+                                <div>
+                                    <div class="font-bold">{{ current_user.name }}</div>
+                                    <div class="text-sm text-gray-500">{{ current_user.role|capitalize }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if current_user.role == 'admin' %}
+                            <a href="{{ url_for('admin.dashboard') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-chart-line w-6"></i> Dashboard
+                            </a>
+                            <a href="{{ url_for('admin.users') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-users w-6"></i> Users
+                            </a>
+                            <a href="{{ url_for('admin.drivers') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-truck w-6"></i> Drivers
+                            </a>
+                            <a href="{{ url_for('admin.promo_codes') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-ticket-alt w-6"></i> Promos
+                            </a>
+                        {% elif current_user.role == 'driver' %}
+                            <a href="{{ url_for('driver.dashboard') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-tachometer-alt w-6"></i> Dashboard
+                            </a>
+                            <a href="{{ url_for('driver.earnings') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-rupee-sign w-6"></i> Earnings
+                            </a>
+                            <a href="{{ url_for('driver.profile') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-user w-6"></i> Profile
+                            </a>
+                            <a href="{{ url_for('driver.ratings') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-star w-6"></i> Ratings
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('user.dashboard') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-home w-6"></i> Home
+                            </a>
+                            <a href="{{ url_for('user.request_ride') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-taxi w-6"></i> Request Ride
+                            </a>
+                            <a href="{{ url_for('user.ride_history') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-history w-6"></i> Ride History
+                            </a>
+                            <a href="{{ url_for('user.wallet') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-wallet w-6"></i> Wallet
+                            </a>
+                            <a href="{{ url_for('user.profile') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                                <i class="fas fa-user w-6"></i> Profile
+                            </a>
+                        {% endif %}
+                        
+                        <hr class="my-3">
+                        <a href="{{ url_for('auth.change_password') }}" class="block py-3 text-gray-700 hover:text-orange-500">
+                            <i class="fas fa-key w-6"></i> Change Password
+                        </a>
+                        <a href="{{ url_for('auth.logout') }}" class="block py-3 text-red-600">
+                            <i class="fas fa-sign-out-alt w-6"></i> Logout
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="block py-3 text-gray-700 hover:text-orange-500">Login</a>
+                        <a href="{{ url_for('auth.register') }}" class="block py-3 bg-orange-500 text-white text-center rounded-lg mt-4">Sign Up</a>
+                        <a href="{{ url_for('driver.register_driver') }}" class="block py-3 text-blue-600 text-center mt-2">Become a Driver</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 min-h-screen">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg flex items-center justify-between shadow-md transition-smooth
+                        {% if category == 'success' %}bg-green-100 text-green-700 border-l-4 border-green-500
+                        {% elif category == 'danger' %}bg-red-100 text-red-700 border-l-4 border-red-500
+                        {% elif category == 'warning' %}bg-yellow-100 text-yellow-700 border-l-4 border-yellow-500
+                        {% else %}bg-blue-100 text-blue-700 border-l-4 border-blue-500{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% else %}info-circle{% endif %} mr-3 text-xl"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white mt-16">
+        <div class="container mx-auto px-4 py-12">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-car text-orange-500 text-2xl"></i>
+                        <span class="text-xl font-bold">Yango Pakistan</span>
+                    </div>
+                    <p class="text-gray-400">Safe, affordable, and reliable rides across Pakistan.</p>
+                    <div class="flex space-x-4 mt-4">
+                        <a href="#" class="text-gray-400 hover:text-orange-500"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-orange-500"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-orange-500"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-orange-500"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4">Company</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-orange-500 transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Careers</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Blog</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Press</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4">Support</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-orange-500 transition">Help Center</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Safety</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Contact Us</a></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">FAQs</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4">Download App</h3>
+                    <div class="flex space-x-3">
+                        <a href="#" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition">
+                            <i class="fab fa-apple text-2xl"></i>
+                        </a>
+                        <a href="#" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition">
+                            <i class="fab fa-android text-2xl"></i>
+                        </a>
+                    </div>
+                    <p class="text-gray-400 text-sm mt-4">Available on iOS and Android</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2025 Yango Pakistan. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Mobile Menu Toggle Script -->
+    <script>
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const closeMobileMenu = document.getElementById('closeMobileMenu');
+        
+        if (mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.remove('translate-x-full');
+                mobileMenu.classList.add('translate-x-0');
+                document.body.style.overflow = 'hidden';
+            });
+        }
+        
+        if (closeMobileMenu && mobileMenu) {
+            closeMobileMenu.addEventListener('click', () => {
+                mobileMenu.classList.add('translate-x-full');
+                mobileMenu.classList.remove('translate-x-0');
+                document.body.style.overflow = '';
+            });
+        }
+        
+        // Close mobile menu on outside click (simple)
+        mobileMenu?.addEventListener('click', (e) => {
+            if (e.target === mobileMenu) {
+                mobileMenu.classList.add('translate-x-full');
+                mobileMenu.classList.remove('translate-x-0');
+                document.body.style.overflow = '';
+            }
+        });
+        
+        // Show loading overlay on form submits
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', () => {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+            });
+        });
+        
+        // Global CSRF setup for AJAX
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (csrfToken) {
+            window.csrfToken = csrfToken;
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

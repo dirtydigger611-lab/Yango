@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">All Rides</h1>
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-100">
+                <tr><th class="p-3 text-left">ID</th><th class="p-3 text-left">User</th><th class="p-3 text-left">Driver</th><th class="p-3 text-left">Status</th><th class="p-3 text-left">Fare</th><th class="p-3 text-left">Date</th></tr>
+            </thead>
+            <tbody>
+                {% for ride in rides %}
+                <tr class="border-b">
+                    <td class="p-3">#{{ ride.id }}</td>
+                    <td class="p-3">{{ ride.user.name }}</td>
+                    <td class="p-3">{{ ride.driver.user.name if ride.driver else 'Not assigned' }}</td>
+                    <td class="p-3">{{ ride.status }}</td>
+                    <td class="p-3">Rs. {{ "%.0f"|format(ride.fare) }}</td>
+                    <td class="p-3">{{ ride.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="inline-block mt-4 bg-gray-500 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</div>
+{% endblock %}

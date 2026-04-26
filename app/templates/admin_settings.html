@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">System Settings</h1>
+    
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <!-- General Settings -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">General Settings</h3>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-2 font-semibold">App Name</label>
+                <input type="text" name="app_name" value="Yango Pakistan" 
+                       class="w-full border border-gray-300 rounded-lg p-3">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-2 font-semibold">Contact Email</label>
+                <input type="email" name="contact_email" value="support@yango.pk" 
+                       class="w-full border border-gray-300 rounded-lg p-3">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-2 font-semibold">Contact Phone</label>
+                <input type="tel" name="contact_phone" value="03XXXXXXXXX" 
+                       class="w-full border border-gray-300 rounded-lg p-3">
+            </div>
+        </div>
+        
+        <!-- Pricing Settings -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">Pricing Settings</h3>
+            
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-gray-700 mb-2">Base Fare (Rs.)</label>
+                    <input type="number" name="base_fare" value="100" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Per KM - Rickshaw</label>
+                    <input type="number" name="per_km_rickshaw" value="30" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Per KM - Economy</label>
+                    <input type="number" name="per_km_economy" value="50" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Per KM - Go</label>
+                    <input type="number" name="per_km_go" value="70" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Per KM - Mini</label>
+                    <input type="number" name="per_km_mini" value="90" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Surge Pricing Settings -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">Surge Pricing</h3>
+            
+            <div class="mb-4">
+                <label class="flex items-center">
+                    <input type="checkbox" name="surge_enabled" class="mr-2" checked>
+                    <span class="text-gray-700">Enable Surge Pricing</span>
+                </label>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-gray-700 mb-2">Low Demand (1-3 rides)</label>
+                    <input type="number" name="surge_low" value="1.0" step="0.1" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Medium Demand (4-6 rides)</label>
+                    <input type="number" name="surge_medium" value="1.4" step="0.1" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">High Demand (7+ rides)</label>
+                    <input type="number" name="surge_high" value="1.8" step="0.1" 
+                           class="w-full border border-gray-300 rounded-lg p-3">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Commission Settings -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">Commission Settings</h3>
+            
+            <div>
+                <label class="block text-gray-700 mb-2">Driver Commission (%)</label>
+                <input type="number" name="driver_commission" value="20" step="1" 
+                       class="w-full border border-gray-300 rounded-lg p-3">
+                <p class="text-xs text-gray-500 mt-1">Percentage taken from each ride</p>
+            </div>
+        </div>
+        
+        <!-- Notification Settings -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">Notification Settings</h3>
+            
+            <div class="space-y-3">
+                <label class="flex items-center">
+                    <input type="checkbox" name="email_notifications" class="mr-2" checked>
+                    <span class="text-gray-700">Enable Email Notifications</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" name="sms_notifications" class="mr-2" checked>
+                    <span class="text-gray-700">Enable SMS Notifications</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" name="push_notifications" class="mr-2" checked>
+                    <span class="text-gray-700">Enable Push Notifications</span>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Danger Zone -->
+        <div class="bg-red-50 border border-red-200 rounded-xl shadow-lg p-6">
+            <h3 class="text-xl font-bold text-red-700 mb-4">Danger Zone</h3>
+            <div class="flex gap-3">
+                <button type="button" onclick="confirmClearCache()" 
+                        class="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600">
+                    <i class="fas fa-trash-alt"></i> Clear Cache
+                </button>
+                <button type="button" onclick="confirmReset()" 
+                        class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
+                    <i class="fas fa-database"></i> Reset Demo Data
+                </button>
+            </div>
+            <p class="text-xs text-red-600 mt-3">⚠️ These actions cannot be undone</p>
+        </div>
+        
+        <!-- Save Button -->
+        <div class="mt-6">
+            <button type="submit" class="bg-blue-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-600">
+                <i class="fas fa-save"></i> Save All Settings
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function confirmClearCache() {
+        if(confirm('Clear all system cache? This may temporarily slow down the system.')) {
+            alert('Cache cleared successfully!');
+        }
+    }
+    
+    function confirmReset() {
+        if(confirm('WARNING: This will reset all demo data. This action cannot be undone. Continue?')) {
+            window.location.href = '/admin/reset_demo_data';
+        }
+    }
+</script>
+{% endblock %}
